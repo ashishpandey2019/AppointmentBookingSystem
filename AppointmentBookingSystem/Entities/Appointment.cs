@@ -10,6 +10,10 @@ namespace AppointmentBookingSystem.Entities
         public AppointmentStatus Status { get; set; } = AppointmentStatus.Scheduled;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
+        public int? CreatedBy { get; set; }
+        public int? UpdatedBy { get; set; }
+        public bool IsDeleted { get; set; } = false;
+        public DateTime? DeletedAt { get; set; }
 
         // Navigation properties
         public User User { get; set; } = null!;
@@ -25,3 +29,4 @@ namespace AppointmentBookingSystem.Entities
         NoShow = 4
     }
 }
+

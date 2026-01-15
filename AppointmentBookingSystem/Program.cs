@@ -27,12 +27,27 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddMemoryCache();
+
+// CORS configuration
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowLocalhost4200", policy =>
+    {
+        policy.WithOrigins("http://localhost:4200")
+              .AllowAnyMethod()
+              .AllowAnyHeader()
+              .AllowCredentials();
+    });
+});
 
 // Repository registration
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IDoctorRepository, DoctorRepository>();
 builder.Services.AddScoped<IAppointmentSlotRepository, AppointmentSlotRepository>();
 builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // Service registration
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -40,6 +55,7 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IDoctorService, DoctorService>();
 builder.Services.AddScoped<IAppointmentSlotService, AppointmentSlotService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+builder.Services.AddScoped<ICacheService, CacheService>();
 
 // JWT authentication configuration
 var jwtKey = builder.Configuration["Jwt:Key"];
@@ -90,8 +106,14 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+// Use rate limiting middleware
+app.UseMiddleware<RateLimitingMiddleware>();
+
 // Use global exception handling middleware
 app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
+
+// Enable CORS
+app.UseCors("AllowLocalhost4200");
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -119,3 +141,5 @@ finally
 {
     Log.CloseAndFlush();
 }
+
+

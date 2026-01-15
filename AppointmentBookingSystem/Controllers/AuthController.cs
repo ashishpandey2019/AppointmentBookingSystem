@@ -1,5 +1,6 @@
 using AppointmentBookingSystem.DTOs;
 using AppointmentBookingSystem.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AppointmentBookingSystem.Controllers
@@ -69,5 +70,58 @@ namespace AppointmentBookingSystem.Controllers
                 return StatusCode(500, new { message = "An error occurred during registration" });
             }
         }
+
+        [HttpPost("refresh-token")]
+        public async Task<ActionResult<RefreshTokenResponse>> RefreshToken([FromBody] RefreshTokenRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ModelState);
+                }
+
+                var response = await _authService.RefreshTokenAsync(request.RefreshToken);
+                if (response == null)
+                {
+                    return Unauthorized(new { message = "Invalid or expired refresh token" });
+                }
+
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error refreshing token");
+                return StatusCode(500, new { message = "An error occurred while refreshing token" });
+            }
+        }
+
+        [Authorize]
+        [HttpPost("logout")]
+        public async Task<IActionResult> Logout()
+        {
+            try
+            {
+                var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+                if (userIdClaim == null || !int.TryParse(userIdClaim.Value, out var userId))
+                {
+                    return Unauthorized();
+                }
+
+                var result = await _authService.LogoutAsync(userId);
+                if (!result)
+                {
+                    return BadRequest(new { message = "Logout failed" });
+                }
+
+                return Ok(new { message = "Logged out successfully" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in logout endpoint");
+                return StatusCode(500, new { message = "An error occurred during logout" });
+            }
+        }
     }
 }
+

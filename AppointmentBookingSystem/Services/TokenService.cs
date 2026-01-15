@@ -1,6 +1,8 @@
 using AppointmentBookingSystem.Entities;
+using AppointmentBookingSystem.Repositories;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
 
@@ -8,7 +10,9 @@ namespace AppointmentBookingSystem.Services
 {
     public interface ITokenService
     {
-        string GenerateToken(User user);
+        string GenerateAccessToken(User user);
+        Task<RefreshToken> GenerateRefreshTokenAsync(int userId, IRefreshTokenRepository tokenRepository);
+        Task<(string AccessToken, string RefreshToken)> GenerateTokenPairAsync(User user, IRefreshTokenRepository tokenRepository);
     }
 
     public class TokenService : ITokenService
@@ -22,14 +26,14 @@ namespace AppointmentBookingSystem.Services
             _logger = logger;
         }
 
-        public string GenerateToken(User user)
+        public string GenerateAccessToken(User user)
         {
             try
             {
                 var jwtKey = _configuration["Jwt:Key"];
                 var jwtIssuer = _configuration["Jwt:Issuer"];
                 var jwtAudience = _configuration["Jwt:Audience"];
-                var jwtExpirationMinutes = int.Parse(_configuration["Jwt:ExpirationMinutes"] ?? "60");
+                var jwtExpirationMinutes = int.Parse(_configuration["Jwt:ExpirationMinutes"] ?? "15");
 
                 var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey!));
                 var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -53,9 +57,42 @@ namespace AppointmentBookingSystem.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error generating token for user: {UserId}", user.Id);
+                _logger.LogError(ex, "Error generating access token for user: {UserId}", user.Id);
                 throw;
             }
         }
+
+        public async Task<RefreshToken> GenerateRefreshTokenAsync(int userId, IRefreshTokenRepository tokenRepository)
+        {
+            try
+            {
+                var refreshToken = new RefreshToken
+                {
+                    UserId = userId,
+                    Token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)),
+                    ExpiryDate = DateTime.UtcNow.AddDays(7),
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                await tokenRepository.AddAsync(refreshToken);
+                _logger.LogInformation("Refresh token generated for user: {UserId}", userId);
+                return refreshToken;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error generating refresh token for user: {UserId}", userId);
+                throw;
+            }
+        }
+
+        public async Task<(string AccessToken, string RefreshToken)> GenerateTokenPairAsync(
+            User user,
+            IRefreshTokenRepository tokenRepository)
+        {
+            var accessToken = GenerateAccessToken(user);
+            var refreshToken = await GenerateRefreshTokenAsync(user.Id, tokenRepository);
+            return (accessToken, refreshToken.Token);
+        }
     }
 }
+

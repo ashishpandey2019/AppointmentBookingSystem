@@ -14,7 +14,9 @@ namespace AppointmentBookingSystem.DTOs
         public string Email { get; set; } = null!;
         public string FullName { get; set; } = null!;
         public string Role { get; set; } = null!;
-        public string Token { get; set; } = null!;
+        public string AccessToken { get; set; } = null!;
+        public string RefreshToken { get; set; } = null!;
+        public int ExpiresIn { get; set; }
     }
 
     public class RegisterRequest
@@ -25,4 +27,17 @@ namespace AppointmentBookingSystem.DTOs
         public string PhoneNumber { get; set; } = null!;
         public UserRole Role { get; set; }
     }
+
+    public class RefreshTokenRequest
+    {
+        public string RefreshToken { get; set; } = null!;
+    }
+
+    public class RefreshTokenResponse
+    {
+        public string AccessToken { get; set; } = null!;
+        public string RefreshToken { get; set; } = null!;
+        public int ExpiresIn { get; set; }
+    }
 }
+

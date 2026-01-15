@@ -11,9 +11,11 @@ namespace AppointmentBookingSystem.Entities
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
         public bool IsActive { get; set; } = true;
+        public bool IsDeleted { get; set; } = false;
 
-        // Navigation property
+        // Navigation properties
         public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
+        public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
     }
 
     public enum UserRole
@@ -23,3 +25,4 @@ namespace AppointmentBookingSystem.Entities
         Doctor = 3
     }
 }
+
